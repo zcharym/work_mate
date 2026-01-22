@@ -1,0 +1,137 @@
+version: "3"
+
+vars:
+  APP_NAME: ollama-ocr
+  MAIN_FILE: cmd/ollama-ocr/main.go
+  BUILD_DIR: build
+  LDFLAGS: -ldflags "-w -s"
+  WINDOWS_LDFLAGS: -ldflags "-H=windowsgui -w -s"
+
+tasks:
+  default:
+    cmds:
+      - task: build
+
+  build-dir:
+    cmds:
+      - cmd: "mkdir -p {{.BUILD_DIR}}"
+        platforms: [linux, darwin]
+      - cmd: 'powershell -NoProfile -Command "New-Item -ItemType Directory -Force {{.BUILD_DIR}} | Out-Null"'
+        platforms: [windows]
+
+  copy-assets:
+    desc: Copy assets to build directory
+    deps: [build-dir]
+    cmds:
+      - cmd: "mkdir -p {{.BUILD_DIR}}/assets && cp -r assets/* {{.BUILD_DIR}}/assets/ 2>/dev/null || true"
+        platforms: [linux, darwin]
+      - cmd: 'powershell -NoProfile -Command "if (Test-Path assets) { New-Item -ItemType Directory -Force {{.BUILD_DIR}}\\assets | Out-Null; Copy-Item -Path assets\\* -Destination {{.BUILD_DIR}}\\assets\\ -Recurse -Force }"'
+        platforms: [windows]
+
+  build:
+    desc: Build for current platform
+    deps: [build-dir, copy-assets]
+    cmds:
+      - cmd: "go build {{.LDFLAGS}} -o {{.BUILD_DIR}}/{{.APP_NAME}} {{.MAIN_FILE}}"
+
+  build-windows:
+    desc: Build for Windows (amd64)
+    deps: [build-dir, copy-assets]
+    env:
+      GOOS: windows
+      GOARCH: amd64
+    cmds:
+      - cmd: "go build {{.WINDOWS_LDFLAGS}} -o {{.BUILD_DIR}}/{{.APP_NAME}}.exe {{.MAIN_FILE}}"
+
+  build-linux:
+    desc: Build for Linux (amd64)
+    deps: [build-dir]
+    env:
+      GOOS: linux
+      GOARCH: amd64
+    cmds:
+      - cmd: "go build {{.LDFLAGS}} -o {{.BUILD_DIR}}/{{.APP_NAME}}-linux-amd64 {{.MAIN_FILE}}"
+
+  build-darwin:
+    desc: Build for macOS (Intel and Apple Silicon)
+    deps: [build-dir]
+    cmds:
+      - cmd: "GOOS=darwin GOARCH=amd64 go build {{.LDFLAGS}} -o {{.BUILD_DIR}}/{{.APP_NAME}}-darwin-amd64 {{.MAIN_FILE}}"
+      - cmd: "GOOS=darwin GOARCH=arm64 go build {{.LDFLAGS}} -o {{.BUILD_DIR}}/{{.APP_NAME}}-darwin-arm64 {{.MAIN_FILE}}"
+
+  build-all:
+    desc: Build for all platforms
+    deps: [build-windows, build-linux, build-darwin]
+
+  run:
+    desc: Run the application
+    cmds:
+      - cmd: "go run {{.MAIN_FILE}}"
+
+  test:
+    desc: Run tests
+    cmds:
+      - cmd: "go test -v ./..."
+
+  deps:
+    desc: Install dependencies
+    cmds:
+      - cmd: "go mod download"
+      - cmd: "go mod tidy"
+
+  clean:
+    desc: Clean build artifacts
+    cmds:
+      - cmd: "rm -rf {{.BUILD_DIR}}"
+        platforms: [linux, darwin]
+      - cmd: 'powershell -NoProfile -Command "Remove-Item -Recurse -Force {{.BUILD_DIR}} -ErrorAction SilentlyContinue"'
+        platforms: [windows]
+      - cmd: "go clean"
+
+  install:
+    desc: Install to system (Linux/macOS)
+    deps: [build]
+    cmds:
+      - cmd: "cp {{.BUILD_DIR}}/{{.APP_NAME}} /usr/local/bin/"
+        platforms: [linux, darwin]
+
+  release:
+    desc: Create release archives (Linux/macOS)
+    deps: [build-all]
+    cmds:
+      - cmd: "cd {{.BUILD_DIR}} && zip {{.APP_NAME}}-windows-amd64.zip {{.APP_NAME}}.exe"
+        platforms: [linux, darwin]
+      - cmd: "cd {{.BUILD_DIR}} && tar -czf {{.APP_NAME}}-linux-amd64.tar.gz {{.APP_NAME}}-linux-amd64"
+        platforms: [linux, darwin]
+      - cmd: "cd {{.BUILD_DIR}} && tar -czf {{.APP_NAME}}-darwin-amd64.tar.gz {{.APP_NAME}}-darwin-amd64"
+        platforms: [linux, darwin]
+      - cmd: "cd {{.BUILD_DIR}} && tar -czf {{.APP_NAME}}-darwin-arm64.tar.gz {{.APP_NAME}}-darwin-arm64"
+        platforms: [linux, darwin]
+
+  fmt:
+    desc: Format code
+    cmds:
+      - cmd: "go fmt ./..."
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - cmd: "go vet ./..."
+
+  lint:
+    desc: Run linters
+    deps: [fmt, vet]
+    cmds:
+      - cmd: "golangci-lint run"
+        ignore_error: true
+
+  docker-build:
+    desc: Build Docker image
+    cmds:
+      - cmd: "docker build -t {{.APP_NAME}} ."
+
+  docker-run:
+    desc: Run in Docker (Linux/macOS)
+    cmds:
+      - cmd: "docker run -it --rm -e DISPLAY=${DISPLAY} -v /tmp/.X11-unix:/tmp/.X11-unix {{.APP_NAME}}"
+        platforms: [linux, darwin]
