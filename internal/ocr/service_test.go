@@ -11,7 +11,7 @@ func TestService(t *testing.T) {
 
 	cfg := Config{
 		BaseURL: "http://localhost:11434",
-		Model:   "llava",
+		Model:   "devstral-small-2",
 	}
 
 	service := NewService(cfg)

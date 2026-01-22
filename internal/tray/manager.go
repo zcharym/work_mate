@@ -11,11 +11,11 @@ import (
 
 // Manager handles system tray functionality
 type Manager struct {
-	onOCR        func()
-	onExit       func()
-	iconData     []byte
-	extractIcon  []byte
-	exitIcon     []byte
+	onOCR       func()
+	onExit      func()
+	iconData    []byte
+	extractIcon []byte
+	exitIcon    []byte
 }
 
 // NewManager creates a new tray manager
@@ -127,7 +127,7 @@ func (m *Manager) loadIconFile(filename string) []byte {
 	}
 
 	iconPath := filepath.Join(assetsDir, filename)
-	
+
 	// Try multiple paths
 	paths := []string{
 		iconPath,
@@ -157,7 +157,7 @@ func (m *Manager) loadIconFile(filename string) []byte {
 func (m *Manager) loadIcons() {
 	// Load system tray icon (switch-camera.png)
 	m.iconData = m.loadIconFile("switch-camera.png")
-	
+
 	// Load menu item icons
 	m.extractIcon = m.loadIconFile("play.png")
 	m.exitIcon = m.loadIconFile("log-out.png")

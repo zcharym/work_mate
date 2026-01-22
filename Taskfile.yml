@@ -20,12 +20,12 @@ tasks:
         platforms: [windows]
 
   copy-assets:
-    desc: Copy assets to build directory
+    desc: Create assets directory in build folder (assets should be placed manually)
     deps: [build-dir]
     cmds:
-      - cmd: "mkdir -p {{.BUILD_DIR}}/assets && cp -r assets/* {{.BUILD_DIR}}/assets/ 2>/dev/null || true"
+      - cmd: "mkdir -p {{.BUILD_DIR}}/assets"
         platforms: [linux, darwin]
-      - cmd: 'powershell -NoProfile -Command "if (Test-Path assets) { New-Item -ItemType Directory -Force {{.BUILD_DIR}}\\assets | Out-Null; Copy-Item -Path assets\\* -Destination {{.BUILD_DIR}}\\assets\\ -Recurse -Force }"'
+      - cmd: 'powershell -NoProfile -Command "New-Item -ItemType Directory -Force {{.BUILD_DIR}}\\assets | Out-Null"'
         platforms: [windows]
 
   build:

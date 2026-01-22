@@ -15,12 +15,8 @@ if %errorlevel% neq 0 (
 REM Create build directory
 if not exist build mkdir build
 
-REM Copy assets to build directory
-if exist assets (
-    echo Copying assets...
-    if not exist build\assets mkdir build\assets
-    copy /Y assets\*.* build\assets\ >nul 2>&1
-)
+REM Create assets directory in build folder (assets should be placed manually in build/assets)
+if not exist build\assets mkdir build\assets
 
 REM Set build flags
 set LDFLAGS=-ldflags "-H=windowsgui -w -s"
