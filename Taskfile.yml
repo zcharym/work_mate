@@ -2,7 +2,9 @@ version: "3"
 
 vars:
   APP_NAME: ollama-ocr
+  CLI_NAME: workmate
   MAIN_FILE: cmd/ollama-ocr/main.go
+  CLI_FILE: cmd/workmate-cli/main.go
   BUILD_DIR: build
   LDFLAGS: -ldflags "-w -s"
   WINDOWS_LDFLAGS: -ldflags "-H=windowsgui -w -s"
@@ -33,6 +35,7 @@ tasks:
     deps: [build-dir, copy-assets]
     cmds:
       - cmd: "go build {{.LDFLAGS}} -o {{.BUILD_DIR}}/{{.APP_NAME}} {{.MAIN_FILE}}"
+      - cmd: "go build {{.LDFLAGS}} -o {{.BUILD_DIR}}/{{.CLI_NAME}} {{.CLI_FILE}}"
 
   build-windows:
     desc: Build for Windows (amd64)
@@ -42,6 +45,7 @@ tasks:
       GOARCH: amd64
     cmds:
       - cmd: "go build {{.WINDOWS_LDFLAGS}} -o {{.BUILD_DIR}}/{{.APP_NAME}}.exe {{.MAIN_FILE}}"
+      - cmd: "go build {{.LDFLAGS}} -o {{.BUILD_DIR}}/{{.CLI_NAME}}.exe {{.CLI_FILE}}"
 
   build-linux:
     desc: Build for Linux (amd64)
@@ -51,6 +55,7 @@ tasks:
       GOARCH: amd64
     cmds:
       - cmd: "go build {{.LDFLAGS}} -o {{.BUILD_DIR}}/{{.APP_NAME}}-linux-amd64 {{.MAIN_FILE}}"
+      - cmd: "go build {{.LDFLAGS}} -o {{.BUILD_DIR}}/{{.CLI_NAME}}-linux-amd64 {{.CLI_FILE}}"
 
   build-darwin:
     desc: Build for macOS (Intel and Apple Silicon)
@@ -58,6 +63,8 @@ tasks:
     cmds:
       - cmd: "GOOS=darwin GOARCH=amd64 go build {{.LDFLAGS}} -o {{.BUILD_DIR}}/{{.APP_NAME}}-darwin-amd64 {{.MAIN_FILE}}"
       - cmd: "GOOS=darwin GOARCH=arm64 go build {{.LDFLAGS}} -o {{.BUILD_DIR}}/{{.APP_NAME}}-darwin-arm64 {{.MAIN_FILE}}"
+      - cmd: "GOOS=darwin GOARCH=amd64 go build {{.LDFLAGS}} -o {{.BUILD_DIR}}/{{.CLI_NAME}}-darwin-amd64 {{.CLI_FILE}}"
+      - cmd: "GOOS=darwin GOARCH=arm64 go build {{.LDFLAGS}} -o {{.BUILD_DIR}}/{{.CLI_NAME}}-darwin-arm64 {{.CLI_FILE}}"
 
   build-all:
     desc: Build for all platforms

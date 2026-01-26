@@ -20,21 +20,34 @@ if not exist build\assets mkdir build\assets
 
 REM Set build flags
 set LDFLAGS=-ldflags "-H=windowsgui -w -s"
+set CLI_LDFLAGS=-ldflags "-w -s"
 
-REM Build the application
+REM Build the system tray application
 echo Building ollama-ocr.exe...
 go build %LDFLAGS% -o build\ollama-ocr.exe cmd\ollama-ocr\main.go
 
 if %errorlevel% neq 0 (
-    echo Error: Build failed
+    echo Error: Build failed for ollama-ocr.exe
+    exit /b 1
+)
+
+REM Build the CLI tool
+echo Building workmate.exe...
+go build %CLI_LDFLAGS% -o build\workmate.exe cmd\workmate-cli\main.go
+
+if %errorlevel% neq 0 (
+    echo Error: Build failed for workmate.exe
     exit /b 1
 )
 
 echo.
 echo Build completed successfully!
 echo.
-echo The executable is available at: build\ollama-ocr.exe
+echo The executables are available at:
+echo   - build\ollama-ocr.exe (System tray application)
+echo   - build\workmate.exe (CLI tool)
 echo.
-echo To install the application for easy access:
+echo To install the applications for easy access:
 echo   - Copy build\ollama-ocr.exe to a directory in your PATH
+echo   - Copy build\workmate.exe to a directory in your PATH
 PAUSE
