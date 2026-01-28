@@ -265,8 +265,19 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	avgTime, err := s.storage.GetAverageProcessingTime()
+	if err != nil {
+		logger.Printf("Warning: failed to get average processing time: %v", err)
+		avgTime = 0
+	}
+
+	response := map[string]interface{}{
+		"status":              status,
+		"avg_processing_time": avgTime,
+	}
+
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(status)
+	json.NewEncoder(w).Encode(response)
 }
 
 // generateID generates a unique ID for snippets

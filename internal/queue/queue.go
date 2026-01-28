@@ -114,19 +114,32 @@ func (q *Queue) processNextJob(workerID int) {
 
 	logger.Printf("Worker %d: Processing snippet %s", workerID, snippet.ID)
 
+	// Track processing start time
+	startTime := time.Now()
+
 	// Process the OCR
 	err = q.processOCR(snippet)
+
+	// Calculate processing duration
+	duration := time.Since(startTime)
 
 	// Update status
 	now := time.Now()
 	snippet.CompletedAt = &now
+	
+	// Store processing duration in metadata
+	if snippet.Metadata == nil {
+		snippet.Metadata = make(map[string]interface{})
+	}
+	snippet.Metadata["processing_duration_seconds"] = duration.Seconds()
+	
 	if err != nil {
 		snippet.Status = "failed"
 		snippet.ErrorMessage = err.Error()
-		logger.Printf("Worker %d: Failed to process snippet %s: %v", workerID, snippet.ID, err)
+		logger.Printf("Worker %d: Failed to process snippet %s: %v (took %.2fs)", workerID, snippet.ID, err, duration.Seconds())
 	} else {
 		snippet.Status = "completed"
-		logger.Printf("Worker %d: Completed processing snippet %s", workerID, snippet.ID)
+		logger.Printf("Worker %d: Completed processing snippet %s (took %.2fs)", workerID, snippet.ID, duration.Seconds())
 	}
 
 	if updateErr := q.storage.UpdateSnippet(snippet); updateErr != nil {

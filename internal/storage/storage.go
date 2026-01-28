@@ -340,3 +340,48 @@ func (d *DB) GetQueueStatus() (map[string]int, error) {
 
 	return status, rows.Err()
 }
+
+// GetAverageProcessingTime returns the average processing time for completed snippets
+func (d *DB) GetAverageProcessingTime() (float64, error) {
+	query := `
+	SELECT metadata
+	FROM snippets
+	WHERE status = 'completed' AND metadata IS NOT NULL AND metadata != ''
+	`
+
+	rows, err := d.db.Query(query)
+	if err != nil {
+		return 0, fmt.Errorf("failed to get processing times: %w", err)
+	}
+	defer rows.Close()
+
+	var totalDuration float64
+	var count int
+
+	for rows.Next() {
+		var metadataJSON sql.NullString
+		if err := rows.Scan(&metadataJSON); err != nil {
+			continue
+		}
+
+		if !metadataJSON.Valid || metadataJSON.String == "" {
+			continue
+		}
+
+		var metadata map[string]interface{}
+		if err := json.Unmarshal([]byte(metadataJSON.String), &metadata); err != nil {
+			continue
+		}
+
+		if duration, ok := metadata["processing_duration_seconds"].(float64); ok {
+			totalDuration += duration
+			count++
+		}
+	}
+
+	if count == 0 {
+		return 0, nil
+	}
+
+	return totalDuration / float64(count), nil
+}

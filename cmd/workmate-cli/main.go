@@ -229,20 +229,46 @@ func runStatus(cmd *cobra.Command, args []string) {
 		os.Exit(1)
 	}
 
-	var status map[string]int
-	if err := json.NewDecoder(resp.Body).Decode(&status); err != nil {
+	var response map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: Failed to decode response: %v\n", err)
 		os.Exit(1)
 	}
 
-	fmt.Println("Queue Status:")
-	fmt.Println(strings.Repeat("-", 30))
-	total := 0
-	for s, count := range status {
-		fmt.Printf("  %s: %d\n", s, count)
-		total += count
+	status, ok := response["status"].(map[string]interface{})
+	if !ok {
+		fmt.Fprintf(os.Stderr, "Error: Invalid response format\n")
+		os.Exit(1)
 	}
-	fmt.Printf("  Total: %d\n", total)
+
+	avgTime, _ := response["avg_processing_time"].(float64)
+
+	fmt.Println("Queue Status:")
+	fmt.Println(strings.Repeat("-", 50))
+	
+	// Print table header
+	fmt.Printf("%-15s %-10s\n", "Status", "Count")
+	fmt.Println(strings.Repeat("-", 50))
+	
+	total := 0
+	statusOrder := []string{"pending", "processing", "completed", "failed"}
+	for _, s := range statusOrder {
+		if countVal, exists := status[s]; exists {
+			count := int(countVal.(float64))
+			if count > 0 {
+				fmt.Printf("%-15s %-10d\n", s, count)
+				total += count
+			}
+		}
+	}
+	
+	fmt.Println(strings.Repeat("-", 50))
+	fmt.Printf("%-15s %-10d\n", "Total", total)
+	
+	if avgTime > 0 {
+		fmt.Println(strings.Repeat("-", 50))
+		fmt.Printf("Average Processing Time: %.2f seconds\n", avgTime)
+	}
 }
 
 func runView(cmd *cobra.Command, args []string) {
